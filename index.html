@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>SMBP 2.4 — Anatomy Lab • App: Pig Kidneys</title>
+
+<!-- Optional docx builder; app still exports without it -->
+<script async src="https://unpkg.com/docx@8.5.0/build/index.js"></script>
+
+<style>
+  :root{
+    --bg:#0b1220; --panel:#0f172a; --ink:#e5e7eb; --muted:#93a3b8;
+    --brand:#60a5fa; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+    --glass:rgba(255,255,255,.06); --glass2:rgba(255,255,255,.12);
+    --ring:0 0 0 3px rgba(96,165,250,.35);
+    --card-r:18px; --pad:16px; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:ui-sans-serif,system-ui,"Segoe UI",Arial,"Noto Sans Thai",sans-serif;color:var(--ink);
+    background: radial-gradient(1200px 800px at 10% 0%, #111827 0%, #0b1220 35%, #080d19 100%);}
+  .wrap{max-width:1200px;margin:0 auto;padding:20px}
+  header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .title{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#1d2a44,#0f172a);padding:10px 16px;border-radius:var(--card-r);box-shadow:var(--shadow);border:1px solid var(--glass2)}
+  .badge{font-size:.85rem;color:#cbd5e1;opacity:.9}
+  .controls{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{background:linear-gradient(180deg,#17223a,#0f172a);border:1px solid var(--glass2); color:var(--ink); padding:10px 14px; border-radius:12px;cursor:pointer; transition:.2s transform, .2s background; box-shadow:var(--shadow);}
+  .btn:hover{transform:translateY(-1px); background:#111b2f}
+  .btn[disabled]{opacity:.6; cursor:not-allowed}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 18px}
+  .tab{padding:10px 12px;border-radius:12px;background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.25);cursor:pointer}
+  .tab.active{background:rgba(96,165,250,.22)}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));border:1px solid var(--glass2); border-radius:var(--card-r); padding:20px; box-shadow:var(--shadow);}
+  .grid{display:grid; gap:16px}
+  @media(min-width:900px){ .grid.two{grid-template-columns:1fr 1fr} }
+  .field{display:flex;gap:8px;flex-wrap:wrap}
+  .field input,.field select, .field textarea{background:rgba(255,255,255,.08); color:var(--ink); border:1px solid var(--glass2); border-radius:10px; padding:10px 12px;width:100%;}
+  label{font-size:.92rem;color:#cbd5e1}
+  .emoji-xl{font-size:56px}
+  .emoji-lg{font-size:40px}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--glass2)}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .muted{color:#93a3b8}
+  .sep{height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent); margin:10px 0 14px}
+  .hidden{display:none}
+  .mini{font-size:.86rem}
+  .gauge{height:24px; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid var(--glass2); overflow:hidden;}
+  .gauge > div{height:100%; background:linear-gradient(90deg,#22c55e,#60a5fa); width:0%}
+  .chip{font-size:.9rem;padding:6px 10px;border-radius:999px;border:1px solid var(--glass2);background:rgba(255,255,255,.06);margin:4px 6px 0 0;user-select:none}
+  .chip.active{border-color:#fff;background:rgba(34,197,94,.22);box-shadow:0 0 0 3px rgba(34,197,94,.25)}
+  .chip.selected{outline:var(--ring)}
+  li.active{background:rgba(96,165,250,.18);border-radius:8px;padding:4px}
+  .footer{margin-top:14px; font-size:.85rem; color:#93a3b8}
+
+  /* SVG styles */
+  .organ{stroke:#9ca3af; fill:rgba(255,255,255,.04)}
+  .neph-blue{stroke:#93c5fd; fill:none}
+  .neph-red{stroke:#fca5a5; fill:none}
+  #exportStatus{font-size:.85rem;margin-left:8px}
+  .drop{min-height:60px;width:100%}
+  .drop.highlight{outline:var(--ring)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">
+      <div class="emoji-xl" aria-hidden="true">🧫</div>
+      <div>
+        <div style="font-weight:800;font-size:1.15rem">App • Pig Kidneys — SMBP 2.4 (G8)</div>
+        <div class="badge">Chalermkwansatree School • Teachers: MD Showket Hasan | Teacher Aoi</div>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="langBtn" class="btn">ภาษาไทย / English</button>
+      <button id="teacherBtn" class="btn" title="Toggle teacher mode">Teacher Mode <span id="teachDot" style="width:8px;height:8px;border-radius:999px;background:#94a3b8;display:inline-block;margin-left:6px"></span></button>
+      <button id="exportBtn" class="btn">📘 Export Report (.docx/.doc)</button><span id="exportStatus" class="muted mini"></span>
+    </div>
+  </header>
+
+  <!-- STUDENT INFO -->
+  <section class="card">
+    <div class="grid two">
+      <div>
+        <div class="row"><span class="emoji-lg">🪪</span><strong data-i18n="studentInfo">Student Information</strong></div>
+        <div class="sep"></div>
+        <div class="field">
+          <div class="grow">
+            <label data-i18n="name">Student Name</label>
+            <input id="sName" placeholder="e.g., Arisa P."/>
+          </div>
+          <div style="width:160px">
+            <label data-i18n="number">Student Number</label>
+            <input id="sNum" placeholder="e.g., 80231"/>
+          </div>
+          <div style="width:120px">
+            <label data-i18n="grade">Grade</label>
+            <input id="sGrade" value="8"/>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="row"><span class="emoji-lg">🎯</span><strong data-i18n="targets">Learning Targets</strong></div>
+        <div class="sep"></div>
+        <ul class="mini" style="margin:0 0 6px 18px">
+          <li data-i18n="t1">Trace filtrate through a nephron (kidney unit).</li>
+          <li data-i18n="t2">Explain Filtration → Reabsorption → Secretion → Excretion.</li>
+          <li data-i18n="t3">Predict urine volume & concentration using hydration/BP/ADH.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- NAV -->
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab active" data-tab="explore">🗺️ <span data-i18n="tabExplore">Explore</span></button>
+    <button class="tab" data-tab="animate">🎞️ <span data-i18n="tabAnimate">Animate</span></button>
+    <button class="tab" data-tab="simulate">🔧 <span data-i18n="tabSim">Simulate</span></button>
+    <button class="tab" data-tab="check">🧪 <span data-i18n="tabCheck">Check</span></button>
+    <button class="tab" data-tab="reflect">📝 <span data-i18n="tabReflect">Reflect</span></button>
+    <button class="tab" data-tab="teacher">👩‍🏫 <span data-i18n="tabTeacher">Teacher</span></button>
+  </nav>
+
+  <!-- EXPLORE -->
+  <section id="explore" class="card">
+    <div class="row"><span class="emoji-xl">🦴</span>
+      <div><h3 style="margin:0" data-i18n="exploreTitle">Explore the Kidneys</h3>
+        <div class="muted mini" data-i18n="exploreHint">Tap parts to see names and functions.</div></div>
+    </div>
+    <div class="sep"></div>
+
+    <svg viewBox="0 0 800 360" style="width:100%;height:auto;border-radius:16px;border:1px solid var(--glass2);background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.06))">
+      <!-- Kidneys -->
+      <path d="M150,180 c0,-70 60,-120 110,-110 c40,7 60,35 55,80 c-5,45 -25,70 -55,95 c-35,28 -110,15 -110,-65z" class="organ"></path>
+      <path d="M650,180 c0,-70 -60,-120 -110,-110 c-40,7 -60,35 -55,80 c5,45 25,70 55,95 c35,28 110,15 110,-65z" class="organ"></path>
+      <!-- Renal pelvis + ureters + bladder -->
+      <ellipse cx="270" cy="200" rx="22" ry="16" fill="rgba(255,255,255,.08)" stroke="#9ca3af"></ellipse>
+      <ellipse cx="530" cy="200" rx="22" ry="16" fill="rgba(255,255,255,.08)" stroke="#9ca3af"></ellipse>
+      <path d="M290,210 C350,250 400,300 400,340" stroke="#9ca3af" fill="none"/>
+      <path d="M510,210 C450,250 400,300 400,340" stroke="#9ca3af" fill="none"/>
+      <ellipse cx="400" cy="342" rx="46" ry="12" fill="rgba(255,255,255,.12)" stroke="#9ca3af"></ellipse>
+
+      <!-- Labels -->
+      <text x="120" y="90" fill="#e5e7eb" font-size="14">Renal Cortex</text>
+      <text x="120" y="120" fill="#e5e7eb" font-size="14">Renal Medulla</text>
+      <text x="240" y="225" fill="#e5e7eb" font-size="14">Renal Pelvis</text>
+      <text x="370" y="340" fill="#e5e7eb" font-size="14">Bladder</text>
+    </svg>
+    <div class="footer mini muted">Note: Pigs’ kidneys are similar to humans—great for learning nephron function.</div>
+  </section>
+
+  <!-- ANIMATE -->
+  <section id="animate" class="card hidden">
+    <div class="row">
+      <span class="emoji-xl">🎬</span>
+      <div>
+        <h3 style="margin:0" data-i18n="animTitle">Nephron Flow Animation</h3>
+        <div class="muted mini" data-i18n="animHint">Follow filtrate from the glomerulus to the ureter.</div>
+      </div>
+    </div>
+    <div class="sep"></div>
+
+    <div class="grid two">
+      <div>
+        <svg id="animSvg" viewBox="0 0 680 360" style="width:100%;height:auto;border-radius:16px;border:1px solid var(--glass2);background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.06))">
+          <!-- glomerulus -->
+          <circle cx="140" cy="100" r="22" fill="rgba(253,224,71,.2)" stroke="#fde047"></circle>
+          <text x="140" y="98" text-anchor="middle" fill="#e5e7eb" font-size="12">Glom.</text>
+
+          <defs>
+            <marker id="arrB" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><polygon points="0 0,6 3,0 6" fill="#93c5fd"></polygon></marker>
+            <marker id="arrR" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><polygon points="0 0,6 3,0 6" fill="#fca5a5"></polygon></marker>
+          </defs>
+          <!-- paths -->
+          <path id="ap1" d="M 90 90 C 110 90, 120 90, 140 100 C 160 110, 160 120, 160 120" class="neph-blue" stroke-width="4" marker-end="url(#arrB)" opacity=".6"></path>
+          <path id="ap2" d="M 160 120 C 220 130, 220 160, 170 170 S 120 190, 170 205 S 230 210, 250 200" class="neph-red" stroke-width="4" marker-end="url(#arrR)" opacity=".6"></path>
+          <path id="ap3" d="M 250 200 C 270 220, 270 260, 250 280 C 235 295, 220 295, 220 270 S 220 230, 250 200" class="neph-red" stroke-width="4" marker-end="url(#arrR)" opacity=".6"></path>
+          <path id="ap4" d="M 250 200 C 300 180, 340 180, 360 200 S 380 240, 360 260 S 330 290, 330 310 C 330 325, 345 330, 380 330" class="neph-blue" stroke-width="4" marker-end="url(#arrB)" opacity=".6"></path>
+
+          <!-- pelvis + ureter -->
+          <ellipse cx="400" cy="330" rx="30" ry="12" fill="rgba(255,255,255,.08)" stroke="#9ca3af"></ellipse>
+          <path d="M 430 332 C 470 340, 520 340, 560 330" stroke="#9ca3af" fill="none"></path>
+
+          <!-- moving dot -->
+          <circle id="dot" r="7" cx="90" cy="90" fill="#93c5fd" stroke="#fff" stroke-width="1.2"
+                  style="filter:drop-shadow(0 0 8px rgba(147,197,253,.9))"></circle>
+        </svg>
+
+        <div class="row" style="margin-top:10px">
+          <button id="playBtn" class="btn">▶️ <span data-i18n="play">Play</span></button>
+          <button id="pauseBtn" class="btn">⏸️ <span data-i18n="pause">Pause</span></button>
+          <button id="restartBtn" class="btn">🔁 Restart</button>
+          <span class="pill"><span class="emoji-lg">💧</span> <span class="mini" data-i18n="beats">Steps: Filtration → Reabsorption → Secretion → Excretion</span></span>
+        </div>
+      </div>
+      <div>
+        <div class="q-block" style="border:1px dashed rgba(255,255,255,.2);padding:12px;border-radius:12px;margin:10px 0">
+          <strong data-i18n="animStepsTitle">Flow steps:</strong>
+          <ol class="mini" style="margin-left:18px">
+            <li id="li-step1" data-i18n="step1">Renal artery → Glomerulus (filtration)</li>
+            <li id="li-step2" data-i18n="step2">Proximal tubule (bulk reabsorption)</li>
+            <li id="li-step3" data-i18n="step3">Loop of Henle (concentration)</li>
+            <li id="li-step4" data-i18n="step4">Distal tubule & Collecting duct → Renal pelvis → Ureter</li>
+          </ol>
+        </div>
+        <div class="q-block" style="border:1px dashed rgba(255,255,255,.2);padding:12px;border-radius:12px;margin:10px 0">
+          <span id="chip-filtration"   class="chip">🫧 filtration</span>
+          <span id="chip-reabsorption" class="chip">🔁 reabsorption</span>
+          <span id="chip-secretion"    class="chip">🧪 secretion</span>
+          <span id="chip-excretion"    class="chip">🚰 excretion</span>
+        </div>
+        <div class="mini muted" id="nowStep">Ready</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SIMULATE -->
+  <section id="simulate" class="card hidden">
+    <div class="row"><span class="emoji-xl">🧪</span>
+      <div><h3 style="margin:0" data-i18n="simTitle">Urine Output Simulator</h3>
+      <div class="muted mini" data-i18n="simHint">Adjust Hydration, Blood Pressure, and ADH (antidiuretic hormone).</div></div>
+    </div>
+    <div class="sep"></div>
+
+    <div class="grid two">
+      <div>
+        <label>Hydration (%) : <span id="hydVal" class="pill">60</span></label>
+        <input id="hyd" type="range" min="0" max="100" value="60"/>
+        <label>Blood Pressure (mmHg): <span id="bpVal" class="pill">100</span></label>
+        <input id="bp" type="range" min="70" max="140" value="100"/>
+        <label>ADH level (0–100): <span id="adhVal" class="pill">50</span></label>
+        <input id="adh" type="range" min="0" max="100" value="50"/>
+        <div class="row" style="margin-top:6px">
+          <div class="pill"><span class="emoji-lg">🧮</span> <span class="mini">Filtrate ≈ GFR × 60 (mL/hr)</span></div>
+          <div class="pill"><span class="emoji-lg">ℹ️</span> <span class="mini">Simplified model for Grade 8</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="row"><span class="emoji-lg">📊</span><strong data-i18n="output">Output</strong></div>
+        <div style="font-size:1.2rem;margin:6px 0">
+          <div>GFR: <b><span id="gfrNum">90</span></b> mL/min</div>
+          <div>Urine Volume: <b><span id="urineNum">108</span></b> mL/hr</div>
+          <div>Urine Concentration: <b><span id="concText">Normal</span></b></div>
+        </div>
+        <div class="gauge"><div id="urineBar"></div></div>
+        <div class="mini muted" id="simComment">Higher hydration → more dilute urine; higher ADH → more concentrated.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHECK -->
+  <section id="check" class="card hidden">
+    <div class="row"><span class="emoji-xl">🧠</span>
+      <div><h3 style="margin:0" data-i18n="quizTitle">Check Your Understanding</h3>
+      <div class="muted mini" data-i18n="quizHint">Label key parts, order nephron flow, then answer MCQs.</div></div>
+    </div>
+    <div class="sep"></div>
+
+    <div class="grid two">
+      <div>
+        <strong>1) <span data-i18n="labelPrompt">Drag or tap labels into the correct part</span></strong>
+        <div class="row mini muted" style="margin:6px 0">Tip: on phones, tap a label, then tap a box.</div>
+        <div id="labels">
+          <span class="chip dchip" draggable="true" data-key="cortex">Renal Cortex</span>
+          <span class="chip dchip" draggable="true" data-key="medulla">Renal Medulla</span>
+          <span class="chip dchip" draggable="true" data-key="pelvis">Renal Pelvis</span>
+          <span class="chip dchip" draggable="true" data-key="ureter">Ureter</span>
+        </div>
+        <div class="grid two" style="margin-top:8px">
+          <div><div class="mini muted">Renal Cortex</div><div class="pill drop" data-accept="cortex"></div></div>
+          <div><div class="mini muted">Renal Medulla</div><div class="pill drop" data-accept="medulla"></div></div>
+          <div><div class="mini muted">Renal Pelvis</div><div class="pill drop" data-accept="pelvis"></div></div>
+          <div><div class="mini muted">Ureter</div><div class="pill drop" data-accept="ureter"></div></div>
+        </div>
+      </div>
+      <div>
+        <strong>2) <span data-i18n="orderPrompt">Order the nephron flow (top = first)</span></strong>
+        <div id="orderList" class="q-block" style="border:1px dashed rgba(255,255,255,.2);padding:12px;border-radius:12px">
+          <div class="chip dchip" draggable="true">Renal artery</div>
+          <div class="chip dchip" draggable="true">Glomerulus</div>
+          <div class="chip dchip" draggable="true">Proximal tubule</div>
+          <div class="chip dchip" draggable="true">Loop of Henle</div>
+          <div class="chip dchip" draggable="true">Distal tubule</div>
+          <div class="chip dchip" draggable="true">Collecting duct</div>
+          <div class="chip dchip" draggable="true">Renal pelvis</div>
+          <div class="chip dchip" draggable="true">Ureter</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+    <div>
+      <strong>3) MCQs (4 items)</strong>
+      <div class="q-block"><div>Q1. Filtration mainly occurs at the…</div>
+        <label><input type="radio" name="q1" value="a"> Proximal tubule</label><br/>
+        <label><input type="radio" name="q1" value="b"> Glomerulus/Bowman’s capsule</label><br/>
+        <label><input type="radio" name="q1" value="c"> Collecting duct</label>
+      </div>
+      <div class="q-block"><div>Q2. ADH causes urine to become more…</div>
+        <label><input type="radio" name="q2" value="a"> Dilute</label><br/>
+        <label><input type="radio" name="q2" value="b"> Concentrated</label><br/>
+        <label><input type="radio" name="q2" value="c"> Red</label>
+      </div>
+      <div class="q-block"><div>Q3. Most reabsorption of water and nutrients happens in the…</div>
+        <label><input type="radio" name="q3" value="a"> Proximal tubule</label><br/>
+        <label><input type="radio" name="q3" value="b"> Ureter</label><br/>
+        <label><input type="radio" name="q3" value="c"> Renal pelvis</label>
+      </div>
+      <div class="q-block"><div>Q4. The loop of Henle mainly helps with…</div>
+        <label><input type="radio" name="q4" value="a"> Filtering blood cells</label><br/>
+        <label><input type="radio" name="q4" value="b"> Concentrating the filtrate</label><br/>
+        <label><input type="radio" name="q4" value="c"> Pumping urine to the bladder</label>
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <button id="gradeBtn" class="btn">✅ <span data-i18n="grade">Grade</span></button>
+        <div id="scoreOut" class="pill"><span class="emoji-lg">🏆</span> <span id="scoreVal" style="font-weight:700">0</span> / 10</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REFLECT -->
+  <section id="reflect" class="card hidden">
+    <div class="row"><span class="emoji-xl">💡</span>
+      <div><h3 style="margin:0" data-i18n="cerTitle">CER Reflection</h3>
+      <div class="muted mini" data-i18n="cerHint">Prompt: What changes to urine volume & concentration if a student is very dehydrated during PE?</div></div>
+    </div>
+    <div class="sep"></div>
+
+    <div class="grid two">
+      <div>
+        <label>Claim</label>
+        <textarea id="cerC" rows="3" placeholder="One clear sentence…"></textarea>
+        <label>Evidence</label>
+        <textarea id="cerE" rows="3" placeholder="Which facts/observations support it?"></textarea>
+        <label>Reasoning</label>
+        <textarea id="cerR" rows="3" placeholder="Why does that evidence support the claim?"></textarea>
+      </div>
+      <div>
+        <div class="q-block"><strong>Self-check (3 pts)</strong>
+          <label><input type="checkbox" class="cerChk"> Clear claim</label><br/>
+          <label><input type="checkbox" class="cerChk"> Relevant evidence</label><br/>
+          <label><input type="checkbox" class="cerChk"> Logical reasoning</label>
+        </div>
+        <div class="q-block"><strong>Teacher score</strong>
+          <select id="cerScore">
+            <option value="0">0 — Not yet</option>
+            <option value="1">1 — Emerging</option>
+            <option value="2">2 — Developing</option>
+            <option value="3" selected>3 — Proficient</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEACHER -->
+  <section id="teacher" class="card hidden">
+    <div class="row"><span class="emoji-xl">📋</span>
+      <div><h3 style="margin:0">Teacher Guide</h3><div class="muted mini">Keys, pacing, and export tips.</div></div>
+    </div>
+    <div class="sep"></div>
+
+    <div class="grid two">
+      <div><strong>Answer Key</strong>
+        <ul class="mini">
+          <li>Labels: cortex, medulla, pelvis, ureter.</li>
+          <li>Order: Renal artery → Glomerulus → Proximal tubule → Loop of Henle → Distal tubule → Collecting duct → Renal pelvis → Ureter.</li>
+          <li>MCQs: Q1 b, Q2 b, Q3 a, Q4 b. (10 pts total: labels 4, order 2, MCQs 4)</li>
+        </ul>
+      </div>
+      <div><strong>Pacing (45–50 min)</strong>
+        <ol class="mini">
+          <li>5 min — Engage (Play nephron animation).</li>
+          <li>10 min — Explore & vocab (EN/TH).</li>
+          <li>10 min — Simulate hydration/BP/ADH; discuss dehydration.</li>
+          <li>10–15 min — Check + CER; export Word reports.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">🧷 <span class="mini">Data stays on this device (localStorage). Exports are created locally.</span></div>
+</div>
+
+<script>
+/* ---------- I18N ---------- */
+const dict = {
+  en:{studentInfo:"Student Information", name:"Student Name", number:"Student Number", grade:"Grade",
+      targets:"Learning Targets", t1:"Trace filtrate through a nephron (kidney unit).",
+      t2:"Explain Filtration → Reabsorption → Secretion → Excretion.",
+      t3:"Predict urine volume & concentration using hydration/BP/ADH.",
+      tabExplore:"Explore", tabAnimate:"Animate", tabSim:"Simulate", tabCheck:"Check", tabReflect:"Reflect", tabTeacher:"Teacher",
+      exploreTitle:"Explore the Kidneys", exploreHint:"Tap parts to see names and functions.",
+      animTitle:"Nephron Flow Animation", animHint:"Follow filtrate from the glomerulus to the ureter.",
+      animStepsTitle:"Flow steps:", step1:"Renal artery → Glomerulus (filtration)", step2:"Proximal tubule (bulk reabsorption)",
+      step3:"Loop of Henle (concentration)", step4:"Distal tubule & Collecting duct → Renal pelvis → Ureter",
+      play:"Play", pause:"Pause", beats:"Steps: Filtration → Reabsorption → Secretion → Excretion",
+      simTitle:"Urine Output Simulator", simHint:"Adjust Hydration, Blood Pressure, and ADH (antidiuretic hormone).",
+      output:"Output", quizTitle:"Check Your Understanding", quizHint:"Label key parts, order nephron flow, then answer MCQs.",
+      labelPrompt:"Drag or tap labels into the correct part", orderPrompt:"Order the nephron flow (top = first)", grade:"Grade",
+      cerTitle:"CER Reflection", cerHint:"Prompt: What changes to urine volume & concentration if a student is very dehydrated during PE?" },
+  th:{studentInfo:"ข้อมูลนักเรียน", name:"ชื่อนักเรียน", number:"เลขที่", grade:"ชั้น",
+      targets:"เป้าหมายการเรียนรู้", t1:"ติดตามเส้นทางน้ำกรองผ่านหน่วยไต (nephron)",
+      t2:"อธิบายลำดับ Filtration → Reabsorption → Secretion → Excretion",
+      t3:"ทำนายปริมาตร/ความเข้มข้นของปัสสาวะจากการดื่มน้ำ ความดัน และ ADH",
+      tabExplore:"สำรวจ", tabAnimate:"แอนิเมชัน", tabSim:"จำลอง", tabCheck:"แบบทดสอบ", tabReflect:"สะท้อนคิด", tabTeacher:"ครู",
+      exploreTitle:"สำรวจไต", exploreHint:"แตะส่วนต่าง ๆ เพื่อดูชื่อและหน้าที่",
+      animTitle:"แอนิเมชันการไหลในหน่วยไต", animHint:"ติดตามจากโกลเมอรูลัสไปยังท่อไตและท่อไตใหญ่",
+      animStepsTitle:"ขั้นตอนการไหล:", step1:"หลอดเลือดแดงไต → โกลเมอรูลัส (กรอง)", step2:"ท่อใกล้โกลเมอรูลัส (ดูดกลับจำนวนมาก)",
+      step3:"ห่วงของเฮนเล (ทำให้เข้มข้น)", step4:"ท่อส่วนปลาย & ท่อรวม → กรวยไต → ท่อไต",
+      play:"เล่น", pause:"พัก", beats:"ลำดับ: กรอง → ดูดกลับ → หลั่ง → ขับออก",
+      simTitle:"ตัวจำลองปริมาตรปัสสาวะ", simHint:"ปรับระดับการดื่มน้ำ ความดัน และฮอร์โมน ADH",
+      output:"ผลลัพธ์", quizTitle:"ตรวจความเข้าใจ", quizHint:"ติดป้ายชื่อ จัดลำดับการไหล แล้วทำข้อเลือกตอบ",
+      labelPrompt:"แตะหรือวางป้ายชื่อให้ถูกตำแหน่ง", orderPrompt:"จัดลำดับการไหลในหน่วยไต (ด้านบน = ขั้นแรก)",
+      grade:"ตรวจคะแนน", cerTitle:"เขียนสะท้อนแบบ CER",
+      cerHint:"โจทย์: ถ้านักเรียนขาดน้ำมากระหว่างเรียนพละ ปริมาณ/ความเข้มข้นปัสสาวะจะเปลี่ยนอย่างไร?" }
+};
+let lang = localStorage.getItem('kidney_lang') || 'en';
+function applyI18n(){ document.querySelectorAll('[data-i18n]').forEach(el=>{ const k=el.getAttribute('data-i18n'); if(dict[lang][k]) el.textContent=dict[lang][k]; }); }
+document.getElementById('langBtn').addEventListener('click',()=>{ lang=(lang==='en')?'th':'en'; localStorage.setItem('kidney_lang',lang); applyI18n();});
+applyI18n();
+
+/* ---------- Tabs ---------- */
+const tabs = document.querySelectorAll('.tab');
+const sections = ['explore','animate','simulate','check','reflect','teacher'].map(id=>document.getElementById(id));
+tabs.forEach(t=>t.addEventListener('click',()=>{ tabs.forEach(x=>x.classList.remove('active')); t.classList.add('active'); const id=t.dataset.tab; sections.forEach(s=>s.classList.toggle('hidden', s.id!==id)); }));
+
+/* ---------- Animation timeline ---------- */
+const dot = document.getElementById('dot');
+const pEls = { step1:document.getElementById('ap1'), step2:document.getElementById('ap2'), step3:document.getElementById('ap3'), step4:document.getElementById('ap4') };
+const chips = { filtration:document.getElementById('chip-filtration'), reabsorption:document.getElementById('chip-reabsorption'), secretion:document.getElementById('chip-secretion'), excretion:document.getElementById('chip-excretion') };
+const liEls = { step1:document.getElementById('li-step1'), step2:document.getElementById('li-step2'), step3:document.getElementById('li-step3'), step4:document.getElementById('li-step4') };
+const nowStep = document.getElementById('nowStep');
+const timeline = [
+  { key:'step1', chip:'filtration',   color:'#93c5fd' },
+  { key:'step2', chip:'reabsorption', color:'#fca5a5' },
+  { key:'step3', chip:'secretion',    color:'#fca5a5' },
+  { key:'step4', chip:'excretion',    color:'#93c5fd' }
+];
+let playing=false, paused=false, rafId=null, stepIndex=0, stepStart=0, stepElapsed=0;
+function setActiveVisuals(){
+  Object.values(chips).forEach(c=>c.classList.remove('active'));
+  Object.values(liEls).forEach(li=>li.classList.remove('active'));
+  const st = timeline[stepIndex];
+  chips[st.chip].classList.add('active'); liEls[st.key].classList.add('active');
+  dot.setAttribute('fill', st.color);
+  dot.style.filter = st.color==='#93c5fd' ? 'drop-shadow(0 0 8px rgba(147,197,253,.9))' : 'drop-shadow(0 0 8px rgba(252,165,165,.9))';
+  nowStep.textContent = `${lang==='th'?'ขั้นตอน':'Step'} ${stepIndex+1} — ${chips[st.chip].textContent.trim()}`;
+}
+function dur(){ return 1600; }
+function moveAlong(path, elapsed){ const L=path.getTotalLength(); const t=Math.min(1, Math.max(0, elapsed/dur())); const pt=path.getPointAtLength(L*t); dot.setAttribute('cx',pt.x); dot.setAttribute('cy',pt.y); return t>=1; }
+function frame(ts){ if(!playing) return; if(paused){ rafId=requestAnimationFrame(frame); return; } if(!stepStart) stepStart=ts-stepElapsed; const done=moveAlong(pEls[timeline[stepIndex].key], ts-stepStart); if(done){ stepIndex++; stepStart=0; stepElapsed=0; if(stepIndex>=timeline.length){ playing=false; nowStep.textContent=(lang==='th'?'เสร็จสิ้นรอบ':'Cycle complete'); return; } setActiveVisuals(); } rafId=requestAnimationFrame(frame); }
+function play(){ if(playing) return; playing=true; paused=false; setActiveVisuals(); rafId=requestAnimationFrame(frame); }
+function pause(){ paused=true; stepElapsed=performance.now()-(stepStart||performance.now()); }
+function restart(){ playing=false; paused=false; cancelAnimationFrame(rafId); stepIndex=0; stepStart=0; stepElapsed=0; dot.setAttribute('cx',90); dot.setAttribute('cy',90); setActiveVisuals(); nowStep.textContent='Ready'; }
+document.getElementById('playBtn').addEventListener('click', play);
+document.getElementById('pauseBtn').addEventListener('click', pause);
+document.getElementById('restartBtn').addEventListener('click', ()=>{ restart(); play(); });
+restart();
+
+/* ---------- Simulator ---------- */
+const hyd=document.getElementById('hyd'), bp=document.getElementById('bp'), adh=document.getElementById('adh');
+const hydVal=document.getElementById('hydVal'), bpVal=document.getElementById('bpVal'), adhVal=document.getElementById('adhVal');
+const gfrNum=document.getElementById('gfrNum'), urineNum=document.getElementById('urineNum'), concText=document.getElementById('concText');
+const urineBar=document.getElementById('urineBar'), simComment=document.getElementById('simComment');
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+function updateSim(){
+  hydVal.textContent=hyd.value; bpVal.textContent=bp.value; adhVal.textContent=adh.value;
+  const baseGFR=90; const gfr=clamp(baseGFR * (bp.value/100) * (0.9 + (hyd.value-50)/500), 60, 130);
+  const effADH=(Number(adh.value)+(100-Number(hyd.value)))/2;
+  const exFrac=clamp(0.03 - 0.02*(effADH/100), 0.008, 0.03);
+  const urinePH=Math.round(gfr*60*exFrac);
+  gfrNum.textContent=Math.round(gfr); urineNum.textContent=urinePH;
+  concText.textContent = exFrac<=0.012 ? 'Concentrated' : exFrac>=0.025 ? 'Dilute' : 'Normal';
+  urineBar.style.width = clamp((urinePH/180)*100,0,100)+'%';
+  simComment.textContent = hyd.value>=70 ? 'High hydration → higher volume, more dilute.' : 'Low hydration / high ADH → lower volume, more concentrated.';
+  localStorage.setItem('kidneySim', JSON.stringify({hyd:hyd.value,bp:bp.value,adh:adh.value}));
+}
+[hyd,bp,adh].forEach(el=>el.addEventListener('input',updateSim));
+const savedSim = JSON.parse(localStorage.getItem('kidneySim')||'null'); if(savedSim){ hyd.value=savedSim.hyd; bp.value=savedSim.bp; adh.value=savedSim.adh; } updateSim();
+
+/* ---------- Drag & Drop with Touch Fallback ---------- */
+let selectedChip=null; // tap-to-place
+function clearSelection(){ document.querySelectorAll('.chip.selected').forEach(c=>c.classList.remove('selected')); selectedChip=null; }
+document.querySelectorAll('.dchip').forEach(ch=>{
+  ch.addEventListener('dragstart',e=>{ e.dataTransfer.setData('text/plain','drag'); e.dataTransfer.setDragImage(ch, 10, 10); ch.classList.add('selected'); selectedChip=ch; });
+  ch.addEventListener('dragend',()=>clearSelection());
+  ch.addEventListener('click',()=>{ // tap to select
+    if(selectedChip===ch){ clearSelection(); return; }
+    clearSelection(); selectedChip=ch; ch.classList.add('selected');
+  });
+});
+function handleDrop(zone){
+  if(selectedChip){
+    if(zone.hasAttribute('data-accept')){ zone.innerHTML=''; zone.appendChild(selectedChip); }
+    else{ zone.insertBefore(selectedChip, zone.firstElementChild||null); }
+    clearSelection();
+  }
+}
+document.querySelectorAll('[data-accept], #orderList').forEach(zone=>{
+  zone.addEventListener('dragover',e=>{ e.preventDefault(); zone.classList.add('highlight'); });
+  zone.addEventListener('dragleave',()=>zone.classList.remove('highlight'));
+  zone.addEventListener('drop',e=>{ e.preventDefault(); zone.classList.remove('highlight'); handleDrop(zone); });
+  zone.addEventListener('click',()=>handleDrop(zone)); // tap-to-place
+});
+
+/* ---------- Quiz Grader ---------- */
+const keyMCQ={q1:'b',q2:'b',q3:'a',q4:'b'};
+function gradeQuiz(){
+  let score=0;
+  document.querySelectorAll('[data-accept]').forEach(z=>{
+    const want=z.dataset.accept; const got=z.firstElementChild?.dataset?.key || '';
+    if(want===got){ score++; z.classList.add('highlight'); } else { z.classList.remove('highlight'); }
+  });
+  const ord=Array.from(document.querySelectorAll('#orderList .chip')).map(x=>x.textContent.trim());
+  if(ord[0]==='Renal artery') score++;
+  if(ord[ord.length-1]==='Ureter') score++;
+  for(const q in keyMCQ){ const v=(document.querySelector(`input[name="${q}"]:checked`)||{}).value; if(v===keyMCQ[q]) score++; }
+  document.getElementById('scoreVal').textContent=score; localStorage.setItem('kidneyScore',score); return score;
+}
+document.getElementById('gradeBtn').addEventListener('click',gradeQuiz);
+
+/* ---------- Teacher Mode ---------- */
+const teacherBtn=document.getElementById('teacherBtn'); const teachDot=document.getElementById('teachDot');
+let teacherMode = localStorage.getItem('kidneyTeacher')==='1';
+function applyTeacher(){
+  teachDot.style.background = teacherMode ? '#22c55e' : '#94a3b8';
+  teachDot.style.boxShadow = teacherMode ? '0 0 0 3px rgba(34,197,94,.25)' : 'none';
+  if(teacherMode){
+    document.querySelectorAll('[data-accept]').forEach(z=>{
+      if(!z.firstElementChild){ const key=z.dataset.accept; const ghost=document.createElement('span'); ghost.className='chip'; ghost.textContent=({cortex:'Renal Cortex',medulla:'Renal Medulla',pelvis:'Renal Pelvis',ureter:'Ureter'})[key]; ghost.style.opacity=.5; z.appendChild(ghost); }
+    });
+    for(const q in keyMCQ){ const sel=document.querySelector(`input[name="${q}"][value="${keyMCQ[q]}"]`); sel?.parentElement?.classList.add('highlight'); }
+  }else{ document.querySelectorAll('#check label').forEach(l=>l.classList.remove('highlight')); }
+}
+applyTeacher();
+teacherBtn.addEventListener('click',()=>{ teacherMode=!teacherMode; localStorage.setItem('kidneyTeacher',teacherMode?'1':'0'); applyTeacher(); });
+
+/* ---------- Export (.docx if possible; else .doc) ---------- */
+const exportBtn=document.getElementById('exportBtn'), exportStatus=document.getElementById('exportStatus');
+function downloadBlob(blob, filename){ const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500); }
+function buildHtmlReport(p){
+  const css=`<style>body{font-family:Arial,"Noto Sans Thai",sans-serif;line-height:1.4} table{border-collapse:collapse} td,th{border:1px solid #333;padding:6px 10px}</style>`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Kidney Report</title>${css}</head><body>
+  <h1>SMBP 2.4 • Pig Kidneys Report</h1>
+  <div>Student: <b>${p.name||''}</b> | No.: <b>${p.num||''}</b> | Grade: <b>${p.grade||''}</b></div>
+  <div style="color:#444;font-size:12px;margin-bottom:8px">School: Chalermkwansatree School, Phitsanulok — Teachers: MD Showket Hasan, Teacher Aoi</div>
+  <h2>Simulation</h2>
+  <table><tr><th>Hydration (%)</th><td>${p.sim.hyd}</td><th>BP (mmHg)</th><td>${p.sim.bp}</td><th>ADH</th><td>${p.sim.adh}</td></tr>
+  <tr><th>GFR (mL/min)</th><td>${p.sim.gfr}</td><th>Urine (mL/hr)</th><td>${p.sim.urine}</td><th>Conc.</th><td>${p.sim.conc}</td></tr></table>
+  <h2>Assessment</h2><p><b>Auto-graded score:</b> ${p.score} / 10</p>
+  <h2>CER Reflection</h2>
+  <p><b>Claim:</b> ${p.cerC||''}</p>
+  <p><b>Evidence:</b> ${p.cerE||''}</p>
+  <p><b>Reasoning:</b> ${p.cerR||''}</p>
+  <p><b>Teacher CER score (0–3):</b> ${p.cerScore||'—'}</p>
+  <h2>Notes</h2><ul><li>Filtration at glomerulus; bulk reabsorption in proximal tubule.</li><li>ADH ↑ → more water reabsorbed → concentrated urine.</li></ul>
+  </body></html>`;
+}
+async function tryDocxExport(p){
+  if(!window.docx) return false;
+  try{
+    const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, HeadingLevel } = window.docx;
+    const doc = new Document({ sections:[{ children:[
+      new Paragraph({ text:"SMBP 2.4 • Pig Kidneys Report", heading:HeadingLevel.TITLE }),
+      new Paragraph({ text:`Student: ${p.name} | No.: ${p.num} | Grade: ${p.grade}` }),
+      new Paragraph({ text:"School: Chalermkwansatree School, Phitsanulok — Teachers: MD Showket Hasan, Teacher Aoi", spacing:{ after:200 }}),
+      new Paragraph({ text:"Simulation", heading:HeadingLevel.HEADING_2 }),
+      new Table({ rows:[ new TableRow({ children:[
+        new TableCell({children:[new Paragraph("Hydration (%)")]}), new TableCell({children:[new Paragraph(String(p.sim.hyd))]}),
+        new TableCell({children:[new Paragraph("BP (mmHg)")]}),      new TableCell({children:[new Paragraph(String(p.sim.bp))]}),
+        new TableCell({children:[new Paragraph("ADH")]}),            new TableCell({children:[new Paragraph(String(p.sim.adh))]}),
+      ]}),
+      new TableRow({ children:[
+        new TableCell({children:[new Paragraph("GFR (mL/min)")]}),   new TableCell({children:[new Paragraph(String(p.sim.gfr))]}),
+        new TableCell({children:[new Paragraph("Urine (mL/hr)")]}),  new TableCell({children:[new Paragraph(String(p.sim.urine))]}),
+        new TableCell({children:[new Paragraph("Concentration")]}),  new TableCell({children:[new Paragraph(String(p.sim.conc))]}),
+      ]}) ] }),
+      new Paragraph({ text:"Assessment", heading:HeadingLevel.HEADING_2 }),
+      new Paragraph({ children:[ new TextRun({ text:`Auto-graded score: ${p.score} / 10`, bold:true }) ]}),
+      new Paragraph({ text:"CER Reflection", heading:HeadingLevel.HEADING_2 }),
+      new Paragraph({ text:`Claim: ${p.cerC}` }), new Paragraph({ text:`Evidence: ${p.cerE}` }), new Paragraph({ text:`Reasoning: ${p.cerR}` }),
+      new Paragraph({ text:`Teacher CER score (0–3): ${p.cerScore}`, spacing:{ after:200 } }),
+      new Paragraph({ text:"Notes", heading:HeadingLevel.HEADING_2 }),
+      new Paragraph({ text:"• Filtration at glomerulus; bulk reabsorption in proximal tubule." }),
+      new Paragraph({ text:"• ADH ↑ → more water reabsorbed → concentrated urine." }),
+    ]}]});
+    const blob = await Packer.toBlob(doc);
+    downloadBlob(blob, `SMBP2.4_PigKidneys_Report_${p.name||'Student'}.docx`);
+    return true;
+  }catch(e){ console.error(e); return false; }
+}
+document.getElementById('exportBtn').addEventListener('click', async ()=>{
+  exportBtn.disabled=true; exportStatus.textContent = lang==='th' ? 'กำลังสร้างเอกสาร…' : 'Generating report…';
+  let score=0; try{ score=gradeQuiz(); }catch(e){ score=0; }
+  const payload = {
+    name:document.getElementById('sName').value||'',
+    num:document.getElementById('sNum').value||'',
+    grade:document.getElementById('sGrade').value||'8',
+    sim:{ hyd:hyd.value, bp:bp.value, adh:adh.value, gfr:gfrNum.textContent, urine:urineNum.textContent, conc:concText.textContent },
+    score,
+    cerC:document.getElementById('cerC').value||'',
+    cerE:document.getElementById('cerE').value||'',
+    cerR:document.getElementById('cerR').value||'',
+    cerScore:document.getElementById('cerScore').value||'—'
+  };
+  const ok = await tryDocxExport(payload);
+  if(!ok){
+    const html = buildHtmlReport(payload);
+    const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+    downloadBlob(blob, `SMBP2.4_PigKidneys_Report_${payload.name||'Student'}.doc`);
+    exportStatus.textContent = lang==='th' ? 'ดาวน์โหลดแล้ว (.doc)' : 'Downloaded (.doc)';
+  }else{
+    exportStatus.textContent = lang==='th' ? 'ดาวน์โหลดแล้ว (.docx)' : 'Downloaded (.docx)';
+  }
+  exportBtn.disabled=false; setTimeout(()=>exportStatus.textContent='',4000);
+});
+
+/* ---------- Save basic info ---------- */
+['sName','sNum','sGrade'].forEach(id=>{
+  const el=document.getElementById(id); const k='kidney_'+id;
+  el.value = localStorage.getItem(k) || el.value; el.addEventListener('input',()=>localStorage.setItem(k, el.value));
+});
+</script>
+</body>
+</html>
